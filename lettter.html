@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Love Letter</title>
+  <style>
+    :root{
+      --bg: linear-gradient(180deg,#1b1e2a 0%, #2e2540 60%, #462b45 100%);
+      --card-bg: rgba(255,255,255,0.06);
+      --accent: #ffd1dc;
+      --muted: rgba(255,255,255,0.75);
+      --glass: rgba(255,255,255,0.03);
+      --font-size-base: 18px;
+    }
+    /* reset */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      min-height:100vh;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans', 'Poppins', sans-serif;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      background: var(--bg);
+      color: white;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      overflow:hidden;
+      -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+      text-rendering:optimizeLegibility;
+      font-size: var(--font-size-base);
+    }
+
+    /* background hearts (subtle) */
+    .hearts {
+      position: fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(255,209,220,0.06) 0 2px, transparent 3px),
+        radial-gradient(circle at 80% 90%, rgba(255,209,220,0.04) 0 2px, transparent 3px);
+      mix-blend-mode: screen;
+    }
+
+    /* main container (card) */
+    .card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 820px;
+      height: 100vh;
+      display:flex;
+      flex-direction:column;
+      align-items:stretch;
+      justify-content:center;
+      padding: 24px;
+      gap: 18px;
+    }
+
+    .letter {
+      width: 100%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      min-height: 52vh;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+      backdrop-filter: blur(6px) saturate(120%);
+    }
+
+    /* big heading */
+    .title {
+      font-size: clamp(20px, 5vw, 28px);
+      color: var(--accent);
+      letter-spacing: 0.6px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    /* list of lines that will reveal */
+    .lines {
+      width: 100%;
+      max-width: 720px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+      padding: 6px 12px 28px;
+    }
+
+    .line {
+      opacity: 0;
+      transform: translateY(14px) scale(0.995);
+      color: var(--muted);
+      font-size: clamp(16px, 4.3vw, 20px);
+      line-height: 1.5;
+      transition: opacity 420ms cubic-bezier(.2,.9,.3,1), transform 420ms cubic-bezier(.2,.9,.3,1);
+      will-change: transform, opacity;
+      pointer-events:auto;
+      user-select:text;
+    }
+
+    .line.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      color: white;
+    }
+
+    /* optional typewriter style for a currently-active line */
+    .line.typing {
+      border-right: 2px solid rgba(255,255,255,0.16);
+      padding-right: 6px;
+      animation: blinkCaret 1s step-end infinite;
+    }
+    @keyframes blinkCaret { 50% { border-color: transparent; } }
+
+    /* controls bottom */
+    .controls {
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      padding: 8px;
+    }
+    .btn {
+      background: var(--glass);
+      color: var(--accent);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight:700;
+      font-size: 14px;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      justify-content:center;
+      touch-action: manipulation;
+    }
+    .btn:active{ transform: translateY(1px) }
+
+    .small {
+      font-size: 13px;
+      color: rgba(255,255,255,0.85);
+    }
+
+    /* top overlay for 'Skip' hint */
+    .top-right {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index:3;
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .skip {
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.7);
+      font-weight:700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    /* mobile tweaks */
+    @media (max-width:480px){
+      .letter { padding:16px; border-radius:12px; min-height:58vh }
+      .controls { padding-bottom: 18px }
+      .btn { padding: 12px 16px; font-size: 15px; }
+    }
+
+    /* respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .line { transition:none !important; animation:none !important; opacity:1 !important; transform:none !important; }
+      .line.typing { border-right: none; animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts" aria-hidden="true"></div>
+
+  <main class="card" role="main" aria-labelledby="pageTitle">
+    <div class="top-right" aria-hidden="false">
+      <button class="skip small" id="skipBtn" title="Skip animation">Skip</button>
+    </div>
+
+    <section class="letter" aria-live="polite">
+      <h1 id="pageTitle" class="title">तुम्हारे लिए — एक ख़ास ख़त</h1>
+
+      <div class="lines" id="linesContainer" tabindex="0" aria-label="Love letter lines">
+        <!-- Lines: edit text here -->
+        <div class="line" data-delay="600">मेरी सुबहें तुम्हारे ख्यालों से शुरू होती हैं।</div>
+        <div class="line" data-delay="700">तुम्हारी हंसी मेरे दिन की सबसे प्यारी धुन है।</div>
+        <div class="line" data-delay="800">हर छोटी बात में तुम्हें ढूँढता हूँ मैं।</div>
+        <div class="line" data-delay="900">तुम्हारे साथ बिताया हर पल मेरे लिए एक यादगार कहानी है।</div>
+        <div class="line" data-delay="1000">आज मैंने ये ख़त सिर्फ इसलिए लिखा — ताकि तुम जानो कि मैं कितना चाहूँ हूँ तुम्हें।</div>
+        <div class="line" data-delay="1100">हमेशा तुम्हारा, ❤️</div>
+        <div class="line" data-delay="1200">— Shinu
+            uuuuuuuuummmmmmmmhhhhhhhaaaaa
+        </div>
+      </div>
+    </section>
+
+    <nav class="controls" aria-label="Playback controls">
+      <button class="btn" id="playPauseBtn" aria-pressed="false">Pause</button>
+      <button class="btn" id="replayBtn">Replay</button>
+      <button class="btn" id="speedBtn">Speed: Normal</button>
+    </nav>
+  </main>
+
+  <script>
+    (function(){
+      const lines = Array.from(document.querySelectorAll('.line'));
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const speedBtn = document.getElementById('speedBtn');
+      const skipBtn = document.getElementById('skipBtn');
+
+      // settings: base delay between lines (ms) multiplied by individual data-delay
+      let speedMultiplier = 1; // 0.6 = faster, 1 normal, 1.6 slower
+      const speedLabels = {0.6: 'Fast', 1: 'Normal', 1.4: 'Slow'};
+
+      let currentIdx = 0;
+      let running = true;
+      let timers = []; // keep timeouts to clear if needed
+
+      // If user prefers reduced motion, instantly show all
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) {
+        lines.forEach(l => l.classList.add('visible'));
+        playPauseBtn.style.display = 'none';
+        speedBtn.style.display = 'none';
+      }
+
+      // reveal function: can optionally type-letter-by-letter for a line (mobile friendly)
+      function revealLine(idx){
+        if (idx < 0 || idx >= lines.length) return;
+        const el = lines[idx];
+        el.classList.add('visible');
+      }
+
+      // sequential reveal using per-line data-delay (stagger), returns total duration
+      function startSequence(from = 0){
+        clearTimers();
+        running = true;
+        playPauseBtn.textContent = 'Pause';
+        playPauseBtn.setAttribute('aria-pressed', 'false');
+
+        let baseTime = 220; // base stagger (ms) between lines
+        let t = 0;
+        for (let i = 0; i < from; i++){
+          // ensure previous ones are visible
+          lines[i].classList.add('visible');
+        }
+        currentIdx = from;
+
+        for (let i = from; i < lines.length; i++){
+          const delayAttr = parseInt(lines[i].dataset.delay || 700, 10);
+          // compute delay: cumulative t + (delayAttr * multiplier)
+          t += Math.round( (baseTime + delayAttr) * speedMultiplier );
+          const timer = setTimeout(() => {
+            // if animation paused, do not reveal until resumed
+            if (!running) return;
+            revealLine(i);
+            currentIdx = i + 1;
+          }, t);
+          timers.push(timer);
+        }
+
+        // return estimated finish time (ms)
+        return t;
+      }
+
+      function clearTimers(){
+        timers.forEach(id => clearTimeout(id));
+        timers = [];
+      }
+
+      // pause: prevent future reveals but keep visible lines
+      function pauseSequence(){
+        running = false;
+        playPauseBtn.textContent = 'Play';
+        playPauseBtn.setAttribute('aria-pressed','true');
+        clearTimers();
+      }
+
+      function resumeSequence(){
+        // resume from currentIdx
+        running = true;
+        startSequence(currentIdx);
+      }
+
+      // toggle play/pause
+      playPauseBtn.addEventListener('click', () => {
+        if (reducedMotion) return;
+        if (running){
+          pauseSequence();
+        } else {
+          resumeSequence();
+        }
+      });
+
+      // replay
+      replayBtn.addEventListener('click', () => {
+        clearTimers();
+        lines.forEach(l => l.classList.remove('visible'));
+        currentIdx = 0;
+        running = true;
+        startSequence(0);
+        // small haptic feedback for mobile (if supported)
+        if (navigator.vibrate) navigator.vibrate(30);
+      });
+
+      // speed toggle: cycles through speeds
+      const speeds = [1, 0.6, 1.4];
+      let speedIndex = 0;
+      function updateSpeedLabel(){
+        speedBtn.textContent = 'Speed: ' + (speedLabels[speeds[speedIndex]] || 'Normal');
+      }
+      speedBtn.addEventListener('click', () => {
+        speedIndex = (speedIndex + 1) % speeds.length;
+        speedMultiplier = speeds[speedIndex];
+        updateSpeedLabel();
+        // restart remaining sequence at new speed if running
+        if (!reducedMotion){
+          if (running){
+            // recompute: hide all not yet visible and restart from currentIdx (keeps shown)
+            clearTimers();
+            startSequence(currentIdx);
+          }
+        }
+      });
+      updateSpeedLabel();
+
+      // skip: reveal all immediately
+      skipBtn.addEventListener('click', () => {
+        clearTimers();
+        lines.forEach(l => l.classList.add('visible'));
+        running = false;
+        playPauseBtn.textContent = 'Play';
+        playPauseBtn.setAttribute('aria-pressed','true');
+      });
+
+      // start automatically
+      if (!reducedMotion) {
+        // small delay so layout settles on mobile
+        setTimeout(() => startSequence(0), 420);
+      }
+
+      // keyboard accessibility (Enter toggles pause)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          playPauseBtn.click();
+        }
+        if (e.key.toLowerCase() === 'r') replayBtn.click();
+        if (e.key.toLowerCase() === 's') skipBtn.click();
+      });
+
+      // touch gesture: tap anywhere on letter to toggle pause/play
+      const letter = document.querySelector('.letter');
+      let lastTap = 0;
+      letter.addEventListener('touchend', (ev) => {
+        const now = Date.now();
+        // double-tap to replay
+        if (now - lastTap < 300) {
+          replayBtn.click();
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        // single tap toggles play/pause
+        if (!reducedMotion){
+          if (running) pauseSequence(); else resumeSequence();
+        }
+      });
+
+      // expose for debugging (optional)
+      window._loveLetter = {
+        start: () => startSequence(0),
+        pause: pauseSequence,
+        resume: resumeSequence,
+        replay: () => replayBtn.click(),
+      };
+    })();
+  </script>
+</body>
+</html>
